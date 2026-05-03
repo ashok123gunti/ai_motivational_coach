@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Motivational Coach</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Header */
+    header {
+      width: 100%;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 24px 40px;
+      text-align: center;
+      border-bottom: 2px solid #0f3460;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #e94560;
+      letter-spacing: 1px;
+    }
+
+    header p {
+      color: #a0a0b0;
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e94560;
+      color: white;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-left: 8px;
+      vertical-align: middle;
+      letter-spacing: 0.5px;
+    }
+
+    /* Main layout */
+    .container {
+      width: 100%;
+      max-width: 860px;
+      padding: 36px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Card */
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #0f3460;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #a0a0c0;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Textarea */
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      background: #0f0f1a;
+      border: 1px solid #0f3460;
+      border-radius: 10px;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      padding: 14px 16px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: #e94560; }
+    textarea::placeholder { color: #555570; }
+
+    /* Tone selector */
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @media (min-width: 500px) {
+      .tone-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .tone-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 2px solid #0f3460;
+      background: #0f0f1a;
+      color: #a0a0c0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .tone-btn:hover { border-color: #e94560; color: #e0e0e0; }
+
+    .tone-btn.active {
+      border-color: #e94560;
+      background: #e94560;
+      color: white;
+    }
+
+    .tone-btn .emoji { display: block; font-size: 1.4rem; margin-bottom: 4px; }
+
+    /* Submit button */
+    #submitBtn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      background: linear-gradient(135deg, #e94560, #c73652);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    #submitBtn:hover { opacity: 0.92; transform: translateY(-1px); }
+    #submitBtn:active { transform: translateY(0); }
+    #submitBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Response box */
+    #responseBox {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .response-text {
+      font-size: 1.1rem;
+      line-height: 1.75;
+      color: #e8e8f0;
+      background: #0f0f1a;
+      border-left: 4px solid #e94560;
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+    }
+
+    .response-meta {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #555570;
+      text-align: right;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      color: #a0a0c0;
+      font-size: 0.95rem;
+    }
+
+    .spinner::before {
+      content: '';
+      display: inline-block;
+      width: 20px; height: 20px;
+      border: 3px solid #0f3460;
+      border-top-color: #e94560;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 10px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error */
+    .error-msg {
+      background: #2a1020;
+      border: 1px solid #e94560;
+      color: #ff6b8a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    /* History */
+    #historyList { display: flex; flex-direction: column; gap: 12px; }
+
+    .history-item {
+      background: #0f0f1a;
+      border: 1px solid #0f3460;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.88rem;
+    }
+
+    .history-item .h-input {
+      color: #a0a0c0;
+      margin-bottom: 6px;
+      font-style: italic;
+    }
+
+    .history-item .h-response { color: #e0e0e0; line-height: 1.6; }
+
+    .history-item .h-meta {
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: #555570;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tone-tag {
+      display: inline-block;
+      background: #16213e;
+      border: 1px solid #0f3460;
+      color: #a0a0c0;
+      border-radius: 6px;
+      padding: 1px 8px;
+      font-size: 0.75rem;
+      text-transform: capitalize;
+    }
+
+    .empty-history {
+      text-align: center;
+      color: #555570;
+      padding: 20px;
+      font-size: 0.9rem;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: auto;
+      padding: 20px;
+      text-align: center;
+      color: #555570;
+      font-size: 0.8rem;
+    }
+
+    footer a { color: #e94560; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🔥 AI Motivational Coach <span class="badge">POWERED BY GPT</span></h1>
+    <p>Get personalised motivation based on your mood and situation</p>
+  </header>
+
+  <div class="container">
+
+    <!-- Input Card -->
+    <div class="card">
+      <h2>What's on your mind?</h2>
+      <textarea id="userInput" placeholder="e.g. I have an exam tomorrow and I'm feeling scared and underprepared..."></textarea>
+
+      <h2 style="margin-top: 20px;">Choose your tone</h2>
+      <div class="tone-grid">
+        <button class="tone-btn active" data-tone="motivational">
+          <span class="emoji">💪</span> Motivational
+        </button>
+        <button class="tone-btn" data-tone="calm">
+          <span class="emoji">🌊</span> Calm
+        </button>
+        <button class="tone-btn" data-tone="aggressive">
+          <span class="emoji">🔥</span> Aggressive
+        </button>
+        <button class="tone-btn" data-tone="friendly">
+          <span class="emoji">😊</span> Friendly
+        </button>
+      </div>
+
+      <div class="error-msg" id="errorMsg"></div>
+      <button id="submitBtn">✨ Get Motivated</button>
+    </div>
+
+    <!-- Response Card -->
+    <div class="card" id="responseBox">
+      <h2>Your Motivation</h2>
+      <div class="spinner" id="spinner">Generating your motivation...</div>
+      <div class="response-text" id="responseText"></div>
+      <div class="response-meta" id="responseMeta"></div>
+    </div>
+
+    <!-- History Card -->
+    <div class="card">
+      <h2>Recent Sessions</h2>
+      <div id="historyList">
+        <div class="empty-history">Your motivation history will appear here...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Built by <a href="https://github.com/ashok123gunti" target="_blank">Gunti Ashok</a> &nbsp;|&nbsp;
+    Powered by OpenAI GPT-3.5
+  </footer>
+
+  <script>
+    let selectedTone = 'motivational';
+
+    // Tone button selection
+    document.querySelectorAll('.tone-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedTone = btn.dataset.tone;
+      });
+    });
+
+    // Submit
+    document.getElementById('submitBtn').addEventListener('click', async () => {
+      const userInput = document.getElementById('userInput').value.trim();
+      const errorMsg = document.getElementById('errorMsg');
+      const responseBox = document.getElementById('responseBox');
+      const responseText = document.getElementById('responseText');
+      const responseMeta = document.getElementById('responseMeta');
+      const spinner = document.getElementById('spinner');
+      const submitBtn = document.getElementById('submitBtn');
+
+      errorMsg.style.display = 'none';
+
+      if (!userInput) {
+        errorMsg.textContent = '⚠️ Please enter something to get motivated about!';
+        errorMsg.style.display = 'block';
+        return;
+      }
+
+      // Show loading
+      responseBox.style.display = 'block';
+      spinner.style.display = 'block';
+      responseText.textContent = '';
+      responseMeta.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Generating...';
+
+      try {
+        const res = await fetch('/motivate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userInput, tone: selectedTone })
+        });
+
+        const data = await res.json();
+        spinner.style.display = 'none';
+
+        if (data.error) {
+          errorMsg.textContent = '❌ ' + data.error;
+          errorMsg.style.display = 'block';
+          responseBox.style.display = 'none';
+        } else {
+          responseText.textContent = data.message;
+          responseMeta.textContent = `Tone: ${selectedTone} · ${new Date().toLocaleTimeString()}`;
+          renderHistory(data.history);
+        }
+
+      } catch (err) {
+        spinner.style.display = 'none';
+        errorMsg.textContent = '❌ Server error. Make sure the server is running.';
+        errorMsg.style.display = 'block';
+        responseBox.style.display = 'none';
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✨ Get Motivated';
+    });
+
+    // Render history
+    function renderHistory(history) {
+      const list = document.getElementById('historyList');
+      if (!history || history.length === 0) {
+        list.innerHTML = '<div class="empty-history">No history yet...</div>';
+        return;
+      }
+      list.innerHTML = history.map(item => `
+        <div class="history-item">
+          <div class="h-input">"${item.input}"</div>
+          <div class="h-response">${item.response}</div>
+          <div class="h-meta">
+            <span class="tone-tag">${item.tone}</span>
+            <span>${item.time}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Load history on page load
+    fetch('/history').then(r => r.json()).then(renderHistory).catch(() => {});
+
+    // Allow Ctrl+Enter to submit
+    document.getElementById('userInput').addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key === 'Enter') document.getElementById('submitBtn').click();
+    });
+  </script>
+
+</body>
+</html>
